@@ -4,10 +4,11 @@ def get_top_results_node(state : StatePipeline) :
     materials_list = state["extract_materials"]
     requirements = state["structured_output"]
 
-
-    result = rank_materials(materials=materials_list , requirements=requirements , top_n=10)
-    print("===================================finding closest k elements =================================================================================")
-    print(result)
+    try : 
+        result = rank_materials(materials=materials_list , requirements=requirements , top_n=10)
+    except Exception as e:
+        raise RuntimeError(f"Report generation failed: {e}") from e
+    
     return {"top_materials" : result}
 
 

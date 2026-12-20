@@ -52,9 +52,11 @@ def structured_output_node(state : StatePipeline ) :
 
     model_with_str_output = model.with_structured_output(ResearchRequirements , method="json_schema") 
 
-    response = model_with_str_output.invoke(prompt) 
-    print("===================================generating strunctured pydantic output=================================================================================")
-    print(response)
+    try:
+        response = model_with_str_output.invoke(prompt) 
+    except Exception as e:
+        raise RuntimeError(f"Report generation failed: {e}") from e
+    
     return {"structured_output" : response} 
 
 

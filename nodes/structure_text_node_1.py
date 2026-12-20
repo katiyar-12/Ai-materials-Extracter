@@ -25,7 +25,9 @@ def extract_node(state : StatePipeline) :
 
         Text: {state["raw_input"]}
     """
-    response = model.invoke(prompt)
-    print("===================================generating strunctured text info=================================================================================")
-    print(response.content)
+    try:
+        response = model.invoke(prompt)
+    except Exception as e:
+        raise RuntimeError(f"Report generation failed: {e}") from e
+    
     return {"extracted_text" : response.content }

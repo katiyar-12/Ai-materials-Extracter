@@ -7,16 +7,15 @@ def material_extract_node(state : StatePipeline) :
     """extract materials from matrials dataset with the help of material dataset api"""
 
     obj = state["structured_output"] 
-
-    print(obj)
     search_params = create_params(obj)
-        
-    with MPRester(os.getenv("MATERIAL_DATASET_API")) as mpr:
 
-        results = mpr.materials.summary.search(
-            **search_params
-        )
+    try : 
+        with MPRester(os.getenv("MATERIAL_DATASET_API")) as mpr:
+            results = mpr.materials.summary.search(**search_params)
+    except Exception as e:
+        raise RuntimeError(f"Report generation failed: {e}") from e
 
+    
     results_data = []
 
     for material in results:
@@ -31,16 +30,12 @@ def material_extract_node(state : StatePipeline) :
         }
 
         results_data.append(data)
-
-    print("===================================generating all materials list=================================================================================")
-
-    print(results_data)
   
     return {"extract_materials" : results_data}
 
 
 def create_params(obj) : 
-    print(obj)
+   
 
     search_params = {
         "elements" : obj.required_elements , 
@@ -90,5 +85,4 @@ def create_params(obj) :
         raise ValueError(
             f"Unsupported properties: {unsupported_properties}"
         )
-
     return search_params
