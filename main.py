@@ -37,10 +37,28 @@ builder.add_edge("top_materials" , END)
 
 app = builder.compile() 
 
+
 response = app.invoke({"raw_input" : "I want silicon-based materials with a band gap between 1 and 3 eV and density below 5 g/cm³. Exclude lead and mercury."})
 
 
+def format_materials(materials):
 
-print("Final response")
-print(response["top_materials"])
-print(type(response["top_materials"]))
+    print("\n" + "=" * 100)
+    print("                 TOP MATERIALS FOUND")
+    print("=" * 100)
+
+    for i, material in enumerate(materials, start=1):
+        print(f"\nRank: {i}")
+        print(f"Material ID              : {material.get('material_id')}")
+        print(f"Chemical Formula         : {material.get('formula')}")
+        print(f"Band Gap (eV)            : {material.get('band_gap')}")
+        print(f"Density (g/cm³)          : {material.get('density')}")
+        print(f"Formation Energy (eV/atom): {material.get('formation_energy_per_atom')}")
+        print(f"Volume (Å³)              : {material.get('volume')}")
+        print("-" * 100)
+
+    print(f"\nTotal Materials Found: {len(materials)}")
+    print("=" * 100)
+
+
+format_materials(response["top_materials"])

@@ -31,3 +31,4 @@ def extract_node(state : StatePipeline) :
         raise RuntimeError(f"Report generation failed: {e}") from e
     
     return {"extracted_text" : response.content }
+
