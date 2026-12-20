@@ -1,0 +1,35 @@
+[33mcommit c79ac9db327b0c6a02f2e9d8b1d8ea82c9209843[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Katiyar-12 <varunsinghkatiyar@gmail.com>
+Date:   Sun Dec 20 19:17:11 2026 +0530
+
+    completed all agent can run on teminal
+
+[33mcommit ea73ad0194fb6633d7b29ca0b08a4e9b0b6c407e[m
+Author: Katiyar-12 <varunsinghkatiyar@gmail.com>
+Date:   Sun Dec 20 19:09:28 2026 +0530
+
+    do proper error handling
+
+[33mcommit 547d42e7d0896d2a83dd5b7007abcb0f166cb181[m
+Author: Katiyar-12 <varunsinghkatiyar@gmail.com>
+Date:   Sun Dec 20 18:25:10 2026 +0530
+
+    imrovrd thr workflow and put everything in seperate folders
+
+[33mcommit 6569db988db8b95f0b1e7a8555b13eeabcc60136[m
+Author: Katiyar-12 <varunsinghkatiyar@gmail.com>
+Date:   Sun Dec 20 17:51:04 2026 +0530
+
+    Remove hardcoded API key and load from .env
+
+[33mcommit a45fe4edc62b0508ebab508a7799300a43117934[m
+Author: Katiyar-12 <varunsinghkatiyar@gmail.com>
+Date:   Fri Dec 18 16:49:27 2026 +0530
+
+    create first node
+
+[33mcommit 6d403bee0cc7d7b1db64a3bfb27f7b01b48cd235[m
+Author: Katiyar-12 <varunsinghkatiyar@gmail.com>
+Date:   Fri Dec 18 11:05:06 2026 +0530
+
+    added file

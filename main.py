@@ -37,8 +37,9 @@ builder.add_edge("top_materials" , END)
 
 app = builder.compile() 
 
-
-response = app.invoke({"raw_input" : "I want silicon-based materials with a band gap between 1 and 3 eV and density below 5 g/cm³. Exclude lead and mercury."})
+def run_file(query) : 
+    response = app.invoke({"raw_input" : query})
+    return response
 
 
 def format_materials(materials):
@@ -61,4 +62,3 @@ def format_materials(materials):
     print("=" * 100)
 
 
-format_materials(response["top_materials"])
