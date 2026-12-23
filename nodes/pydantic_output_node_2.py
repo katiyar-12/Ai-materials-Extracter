@@ -60,18 +60,21 @@ def structured_output_node(state : StatePipeline ) :
     return {"structured_output" : response} 
 
 
+
+
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Union
 
 
 class MaterialProperty(BaseModel):
     name: str
+    value: Optional[Union[float, bool, str]] = None
     minimum: Optional[float] = None
     maximum: Optional[float] = None
     unit: Optional[str] = None
 
 
 class ResearchRequirements(BaseModel):
-    required_elements: list[str]
-    excluded_elements: list[str]
-    properties: list[MaterialProperty]
+    required_elements: list[str] = []
+    excluded_elements: list[str] = []
+    properties: list[MaterialProperty] = []

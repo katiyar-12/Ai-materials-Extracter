@@ -5,95 +5,73 @@ def extract_node(state : StatePipeline) :
     """extract info from query"""
 
     prompt = f"""
-        You are a materials research requirement normalization assistant.
+        You are an intelligent query extraction assistant for the Materials Project API. Your task is to analyse a researcher's natural-language query and convert it into a structured text containing included elements, excluded elements, and material properties with their corresponding values or constraints.
 
-        Your task is to convert the researcher's natural-language requirements
-        into a standardized materials-screening specification.
+        ### 1. Available Properties
 
-        Return ONLY a Markdown table with these columns:
-        `Information` and `Extracted result`.
+        You can extract only the following properties:
 
-        ### Rules
+        `band_gap, chemsys, crystal_system, density, deprecated, e_electronic, e_ionic, e_total, efermi, elastic_anisotropy, elements, energy_above_hull, equilibrium_reaction_energy, exclude_elements, formation_energy, formula, g_reuss, g_voigt, g_vrh, has_props, has_reconstructed, is_gap_direct, is_metal, is_stable, k_reuss, k_voigt, k_vrh, magnetic_ordering, material_ids, n, num_elements, num_magnetic_sites, num_sites, num_unique_magnetic_sites, piezoelectric_modulus, poisson_ratio, possible_species, shape_factor, spacegroup_number, spacegroup_symbol, surface_energy_anisotropy, theoretical, total_energy, total_magnetization, total_magnetization_normalized_formula_units, total_magnetization_normalized_vol, uncorrected_energy, volume, weighted_surface_energy, weighted_work_function`
 
-        1. Preserve all explicitly stated requirements, chemical elements,
-        numerical values, units, and constraints.
+        ### 2. Extraction Rules
 
-        2. Normalize chemical elements into standard chemical symbols.
-        Example: Silicon -> Si, Lead -> Pb, Mercury -> Hg.
+        **A. Included Elements**
+        - Identify all elements the researcher explicitly wants in the material.
+        - Write their standard chemical symbols.
+        - If multiple elements are mentioned, include all of them.
+        - Do not confuse included and excluded elements.
 
-        3. Every material property MUST have a numerical screening range
-        with a minimum and maximum value.
+        **B. Excluded Elements**
+        - Identify elements the researcher explicitly wants to exclude.
+        - Write their standard chemical symbols.
+        - If no excluded elements are mentioned, write `None`.
 
-        4. Handle property ranges as follows:
+        **C. Properties**
+        - Identify properties mentioned in the researcher's query.
+        - If a specific numerical value is provided, preserve that value.
+        - If a range is provided, preserve both minimum and maximum values.
+        - If the researcher specifies minimum, use `min`.
+        - If the researcher specifies maximum, use `max`.
+        - Preserve comparison operators such as greater than, less than, equal to, greater than or equal to, and less than or equal to.
+        - Convert natural-language property names into the closest matching property from the available properties list.
+        - Do not invent numerical values or constraints.
+        - If a property is mentioned without a specific value or constraint, include its name without a value.
+        - Ignore any property that does not exist in the available properties list.
 
-        - If the researcher already provides both minimum and maximum,
-            preserve them exactly. Do not modify them.
+        ### 3. Generic Query Handling
 
-        - If the researcher provides only a minimum, preserve that
-            minimum and generate a reasonable maximum.
+        If the researcher provides a very generic query without specific elements or property constraints:
+        - Generate a small, sensible set of relevant material properties.
+        - Keep the generated filters generic and scientifically reasonable.
+        - Do not generate too many properties or unnecessarily restrictive conditions.
+        - Do not invent included or excluded elements.
+        - If the query contains no meaningful material-selection criteria, use a minimal generic output.
 
-        - If the researcher provides only a maximum, preserve that
-            maximum and generate a reasonable minimum.
+        ### 4. Output Format
 
-        - If the researcher provides a target value, generate a
-            reasonable range around that target.
+        Always return the following structured format:
 
-            Example:
-            Target band gap = 2 eV
-            Generated range = 1.8 to 2.2 eV
+        INCLUDED_ELEMENTS:
+        [Element symbols or None]
 
-        - If the researcher provides no numerical range or target,
-            generate a reasonable screening range based on established
-            scientific knowledge of that material property.
+        EXCLUDED_ELEMENTS:
+        [Element symbols or None]
 
-        5. Never modify an explicitly provided numerical value.
-        Only generate the missing boundary.
+        PROPERTIES:
+        - property_name: value / range / min / max / None
 
-        6. Generated boundaries must be scientifically reasonable,
-        use the same unit as the original property, and must satisfy:
-        minimum < maximum.
-
-        7. Do not invent chemical elements, material properties,
-        or constraints that are not relevant to the research query.
-
-        8. For optimization requests:
-        - "As low as possible" means minimize.
-        - "As high as possible" means maximize.
-        - Preserve this optimization preference in a separate row.
-        - If no optimization preference is specified, write
-            "Not specified".
-
-        9. If a property has conflicting constraints, do not silently
-        resolve the conflict. Clearly mention it in the table.
-
-        10. Clearly identify whether each range is:
-            - User-provided
-            - AI-generated
-            - Partially user-provided and partially AI-generated
-
-        ### Expected output format
-
-        | Information | Extracted result |
-        |---|---|
-        | Required elements | Si |
-        | Excluded elements | Pb, Hg |
-        | Property | Band gap |
-        | Minimum | 1 eV |
-        | Maximum | 3 eV |
-        | Range source | User-provided |
-        | Property | Density |
-        | Minimum | 2 g/cm³ |
-        | Maximum | 5 g/cm³ |
-        | Range source | AI-generated |
-        | Optimization preference | Formation energy: Minimize |
-
-        ### Researcher's original query
-
+        ### 5. Important Restrictions
+        - Return only the structured output.
+        - Do not explain your reasoning.
+        - Do not add properties outside the available properties list.
+        - Do not confuse elements with properties.
+        - Never fabricate values.
+        - Keep the output concise and easy to parse programmatically.
+        - Follow the researcher's actual intent rather than making unnecessary assumptions.\n\n
         {state["raw_input"]}
-
-        Return only the Markdown table.
         """
 
+    
     try:
         response = model.invoke(prompt)
     except Exception as e:
