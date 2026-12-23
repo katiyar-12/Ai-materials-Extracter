@@ -6,7 +6,16 @@ def get_top_results_node(state : StatePipeline) :
 
     try : 
         result = rank_materials(materials=materials_list , requirements=requirements , top_n=10)
+        print("fourth node gives response")
+        print("\n")
+        print("\n")
+        print(result)
+        print("\n")
+        print("\n")
+        print("\n")
+        print("\n")
     except Exception as e:
+        print("fourth node failed")
         raise RuntimeError(f"Report generation failed: {e}") from e
     
     return {"top_materials" : result}
@@ -34,7 +43,7 @@ def rank_materials(materials, requirements, top_n=10, *, strict_missing=False):
 
             # Optional: handle boolean/categorical exact constraints if present
             if isinstance(value, bool) or isinstance(value, str):
-                expected = getattr(prop, "expected", None)
+                expected = getattr(prop, "value" , None)
                 if expected is not None:
                     total_score += 0.0 if value == expected else 1.0
                     valid_properties += 1

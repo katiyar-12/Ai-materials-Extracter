@@ -12,7 +12,15 @@ def material_extract_node(state : StatePipeline) :
     try : 
         with MPRester(os.getenv("MATERIAL_DATASET_API")) as mpr:
             results = mpr.materials.summary.search(**search_params)
+            print("third node gives response")
+            print("\n")
+            print("\n")
+            print("\n")
+            # print(results)
+            print("\n")
+            print("\n")
     except Exception as e:
+        print("third node failed")
         raise RuntimeError(f"Report generation failed: {e}") from e
 
     
@@ -21,13 +29,20 @@ def material_extract_node(state : StatePipeline) :
     for material in results:
 
         data = {
-            "material_id": str(material.material_id),
-            "formula": material.formula_pretty,
-            "band_gap": material.band_gap,
-            "density": material.density,
-            "formation_energy_per_atom": material.formation_energy_per_atom,
-            "volume": material.volume
-        }
+        "material_id": str(material.material_id),
+        "formula": material.formula_pretty,
+        "band_gap": material.band_gap,
+        "density": material.density,
+
+        # Map formation_energy_per_atom to formation_energy
+        "formation_energy": material.formation_energy_per_atom,
+        "formation_energy_per_atom": material.formation_energy_per_atom,
+
+        "energy_above_hull": material.energy_above_hull,
+        "is_stable": material.is_stable,
+
+        "volume": material.volume
+    }
 
         results_data.append(data)
   
@@ -37,7 +52,16 @@ def material_extract_node(state : StatePipeline) :
 def create_params(obj):
 
     search_params = {
-        "all_fields": True
+        "fields": [
+        "material_id",
+        "formula_pretty",
+        "band_gap",
+        "density",
+        "formation_energy_per_atom",
+        "volume",
+        "energy_above_hull",
+        "is_stable"
+    ]
     }
 
     # Element filters
@@ -119,15 +143,17 @@ def create_params(obj):
         name = prop.name
 
         if name in RANGE_PROPERTIES:
-
             if prop.minimum is None and prop.maximum is None:
                 continue
 
-            search_params[name] = (
+            api_name = {
+                "formation_energy": "formation_energy_per_atom"
+            }.get(name, name)
+
+            search_params[api_name] = (
                 prop.minimum,
                 prop.maximum
             )
-
         elif name in BOOLEAN_PROPERTIES:
 
             if prop.value is not None:

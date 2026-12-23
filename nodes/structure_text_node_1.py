@@ -124,12 +124,20 @@ For properties without numerical constraints, use:
 ### Input Research Requirements
 
 {state["raw_input"]}"""
-
-    
+       
     try:
         response = model.invoke(prompt)
+        print("first node gives response")
+        print("\n")
+        print("\n")
+        print(response)
+        print("\n")
+        print("\n")
+        print("\n")
+        print("\n")
+        print("\n")
     except Exception as e:
+        print("no response from first node")
         raise RuntimeError(f"Report generation failed: {e}") from e
     
     return {"extracted_text" : response.content }
-

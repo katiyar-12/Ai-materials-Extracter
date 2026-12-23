@@ -85,7 +85,15 @@ def structured_output_node(state : StatePipeline ) :
 
     try:
         response = model_with_str_output.invoke(prompt) 
+        print("second node gives response")
+        print("\n")
+        print("\n")
+        print("\n")
+        print(response)
+        print("\n")
+        print("\n")
     except Exception as e:
+        print("second node failed")
         raise RuntimeError(f"Report generation failed: {e}") from e
     
     return {"structured_output" : response} 
