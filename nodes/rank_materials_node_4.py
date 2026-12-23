@@ -12,59 +12,59 @@ def get_top_results_node(state : StatePipeline) :
     return {"top_materials" : result}
 
 
-
-def rank_materials(materials, requirements, top_n=10):
+def rank_materials(materials, requirements, top_n=10, *, strict_missing=False):
     ranked = []
 
     for material in materials:
-
-        total_score = 0
+        total_score = 0.0
         valid_properties = 0
         invalid_material = False
 
         for prop in requirements.properties:
-
             name = prop.name
             minimum = prop.minimum
             maximum = prop.maximum
 
             value = material.get(name)
-
-            # Skip material if requested property is missing
             if value is None:
-                invalid_material = True
-                break
+                if strict_missing:
+                    invalid_material = True
+                    break
+                continue
 
-            # Both minimum and maximum are specified
+            # Optional: handle boolean/categorical exact constraints if present
+            if isinstance(value, bool) or isinstance(value, str):
+                expected = getattr(prop, "expected", None)
+                if expected is not None:
+                    total_score += 0.0 if value == expected else 1.0
+                    valid_properties += 1
+                continue
+
+            # Both bounds specified
             if minimum is not None and maximum is not None:
-
                 if minimum > maximum:
-                    raise ValueError(
-                        f"Minimum cannot exceed maximum for {name}"
-                    )
+                    raise ValueError(f"Minimum cannot exceed maximum for {name}")
 
-                midpoint = (minimum + maximum) / 2
-                distance = abs(value - midpoint)
+                if minimum == maximum:
+                    # Exact target match (normalized by magnitude)
+                    scale = max(abs(minimum), 1e-6)
+                    score = abs(value - minimum) / scale
+                else:
+                    # 0 inside [min, max], scaled penalty outside
+                    if value < minimum:
+                        score = (minimum - value) / (maximum - minimum)
+                    elif value > maximum:
+                        score = (value - maximum) / (maximum - minimum)
+                    else:
+                        score = 0.0
 
-                score = distance / (maximum - minimum)
-
-            # Only minimum is specified
+            # Only minimum specified
             elif minimum is not None:
+                score = (minimum - value) / max(abs(minimum), 1.0) if value < minimum else 0.0
 
-                if value < minimum:
-                    score = (minimum - value) / max(abs(minimum), 1)
-
-                else:
-                    score = 0
-
-            # Only maximum is specified
+            # Only maximum specified
             elif maximum is not None:
-
-                if value > maximum:
-                    score = (value - maximum) / max(abs(maximum), 1)
-
-                else:
-                    score = 0
+                score = (value - maximum) / max(abs(maximum), 1.0) if value > maximum else 0.0
 
             else:
                 continue
@@ -76,14 +76,7 @@ def rank_materials(materials, requirements, top_n=10):
             continue
 
         average_score = total_score / valid_properties
-
         ranked.append((average_score, material))
 
-    # Lowest score = closest match
     ranked.sort(key=lambda x: x[0])
-
-    # Return top N materials
-    return [
-        material
-        for score, material in ranked[:top_n]
-    ]
+    return [material for _, material in ranked[:top_n]]

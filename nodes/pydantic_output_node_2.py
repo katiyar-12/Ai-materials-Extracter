@@ -2,48 +2,79 @@ from .model_and_pipeline import StatePipeline , model
 
 def structured_output_node(state : StatePipeline ) :
     """generates out put in form of pydantic schema"""
-
+    
     prompt = f"""
-        You are a structured data extraction assistant for a materials discovery system.
+        You are a structured data extraction assistant for a materials discovery system using the Materials Project API.
 
-    Your task is to convert the given research requirements text into structured data following the provided Pydantic schema.
+    Your task is to convert the researcher's natural-language requirements into structured data following the provided Pydantic schema.
 
-    ### Extraction Instructions
+    ### 1. Element Extraction
 
-    1. Extract all required chemical elements and represent them using standard chemical symbols.
-    2. Extract all excluded chemical elements and represent them using standard chemical symbols.
-    3. Extract every material property mentioned in the text as a separate property object.
-    4. For each property:
-    - Extract its standardized property name.
-    - Extract its minimum value, if specified.
-    - Extract its maximum value, if specified.
-    - Extract its associated unit, if specified.
-    5. If a minimum or maximum is not specified, return null for that field.
-    6. If a unit is not specified and cannot be confidently inferred, return null.
-    7. Never assume an unspecified minimum or maximum is zero.
-    8. Do not invent properties, elements, numerical values or units.
-    9. Preserve the original numerical values and their intended meaning.
-    10. If no required or excluded elements are mentioned, return an empty list for the corresponding field.
-    11. If no properties are mentioned, return an empty properties list.
-    12. Do not combine multiple properties into one object.
+    - Extract all explicitly required chemical elements.
+    - Extract all explicitly excluded chemical elements.
+    - Convert element names into standard chemical symbols (Iron → Fe, Oxygen → O).
+    - Do not confuse required and excluded elements.
+    - If no elements are mentioned, return an empty list.
+    - Never invent elements.
 
-    ### Property Naming
+    ### 2. Property Extraction
 
-    Use consistent property names wherever possible:
-    - Band gap → band_gap
-    - Density → density
-    - Formation energy → formation_energy
-    - Volume → volume
-    - Crystal structure → crystal_structure
-    - Space group → space_group
+    Extract every explicitly mentioned material property as a separate MaterialProperty object.
 
-    ### Output Rules
+    Use only the following property names:
 
-    - Follow the provided Pydantic schema exactly.
-    - Every list field must contain a list, even if empty.
-    - Minimum and maximum must be numerical values or null.
-    - Never return numerical values as strings.
-    - Do not include explanations or additional text outside the structured output.
+    band_gap, chemsys, crystal_system, density, deprecated, e_electronic, e_ionic, e_total, efermi, elastic_anisotropy, elements, energy_above_hull, equilibrium_reaction_energy, exclude_elements, formation_energy, formula, g_reuss, g_voigt, g_vrh, has_props, has_reconstructed, is_gap_direct, is_metal, is_stable, k_reuss, k_voigt, k_vrh, magnetic_ordering, material_ids, n, num_elements, num_magnetic_sites, num_sites, num_unique_magnetic_sites, piezoelectric_modulus, poisson_ratio, possible_species, shape_factor, spacegroup_number, spacegroup_symbol, surface_energy_anisotropy, theoretical, total_energy, total_magnetization, total_magnetization_normalized_formula_units, total_magnetization_normalized_vol, uncorrected_energy, volume, weighted_surface_energy, weighted_work_function.
+
+    Do not use property names outside this list.
+
+    ### 3. Numerical Properties
+
+    For numerical properties:
+
+    - If a range is provided, extract its minimum and maximum.
+    - If an exact value is provided, set minimum and maximum to the same value.
+    - If only a minimum is provided, populate minimum and leave maximum null.
+    - If only a maximum is provided, populate maximum and leave minimum null.
+    - If no numerical constraint is provided, leave both fields null.
+    - Preserve negative values and decimal precision.
+    - Extract units when explicitly mentioned or confidently inferable.
+    - Never invent numerical values or missing boundaries.
+
+    ### 4. Boolean and Categorical Properties
+
+    For Boolean and categorical properties:
+
+    - Store the requested value in the `value` field.
+    - Leave minimum and maximum null.
+    - Use Boolean values for Boolean properties.
+    - Use strings for categorical properties.
+
+    Examples:
+
+    - Stable materials → name: is_stable, value: true
+    - Metallic materials → name: is_metal, value: true
+    - Direct band gap → name: is_gap_direct, value: true
+    - Cubic materials → name: crystal_system, value: cubic
+    - Ferromagnetic materials → name: magnetic_ordering, value: FM
+
+    ### 5. Generic Queries
+
+    If the researcher provides a generic query without meaningful selection criteria:
+
+    - Generate a small number of relevant material properties.
+    - Prefer common properties such as band_gap, density, formation_energy, and energy_above_hull where appropriate.
+    - Keep generated filters broad and scientifically reasonable.
+    - Do not invent elements or numerical boundaries.
+    - Do not add generic properties when meaningful filters are already provided.
+
+    ### 6. Output Requirements
+
+    - Follow the Pydantic schema exactly.
+    - Always return lists, including empty lists.
+    - Use null for unspecified optional fields.
+    - Do not add extra fields.
+    - Do not provide explanations or reasoning.
+    - Return only structured data compatible with the Pydantic schema.
 
     ### Input Research Requirements
 
@@ -60,21 +91,19 @@ def structured_output_node(state : StatePipeline ) :
     return {"structured_output" : response} 
 
 
-
-
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictBool
 from typing import Optional, Union
 
 
 class MaterialProperty(BaseModel):
     name: str
-    value: Optional[Union[float, bool, str]] = None
     minimum: Optional[float] = None
     maximum: Optional[float] = None
+    value: Optional[Union[StrictBool, str]] = None
     unit: Optional[str] = None
 
 
 class ResearchRequirements(BaseModel):
-    required_elements: list[str] = []
-    excluded_elements: list[str] = []
-    properties: list[MaterialProperty] = []
+    required_elements: list[str] = Field(default_factory=list)
+    excluded_elements: list[str] = Field(default_factory=list)
+    properties: list[MaterialProperty] = Field(default_factory=list)
