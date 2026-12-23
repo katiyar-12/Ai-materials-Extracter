@@ -1,37 +1,19 @@
-# Core API
-fastapi
-uvicorn[standard]
-python-multipart
-pydantic
-pydantic-settings
-email-validator
+# Frontend
+streamlit
 
-# AI and LLM
+# AI workflow
 langchain
 langgraph
 langchain-groq
+pydantic
 
-# PDF Extraction and OCR
-pymupdf
-pytesseract
-Pillow
+# Materials Project API
+mp-api
+requests
 
-# PDF Generation
-reportlab
-
-# Environment Variables
-python-dotenv
-
-# Testing
-pytest
-httpx
-
-
+# PDF processing
 docling
 pypdf
 
-mp-api
-
-requests
-
-mp-api
+# Environment variables
+python-dotenv
